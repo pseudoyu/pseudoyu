@@ -4,7 +4,7 @@
  * classic token with no scopes): GraphQL wants one for any query, and search and the repo reads run past the
  * anonymous limit. Every other source is public and keyless.
  */
-import { nowFromSources, tokensLastDays, type NowData } from "./draw.ts";
+import { lastDays, likedSong, type Song, type WeekDay } from "./draw.ts";
 import { dailyEntry, feedItems, tokenFigures, tokyoDate, yearFigures, type DailyEntry, type FeedItem, type TokensProfile } from "./figures.ts";
 import type { FilesCard, YearCard } from "./panels.ts";
 
@@ -151,12 +151,13 @@ export async function readDaily(n = 5): Promise<DailyEntry[]> {
   return items.map(dailyEntry);
 }
 
-/** The desk's screen: heyanpo's reading (song, agents, which machines are on) and tokens.ci's past week. */
-export async function readNow(): Promise<NowData> {
-  const heyanpo = async (path: string) => (await get(`https://heyanpo.com/api/${path}`, { headers: { Accept: "application/json" } }, 8000)).json() as Promise<unknown>;
-  const [home, records, tokens] = await Promise.allSettled([heyanpo("home"), heyanpo("records"), tokensProfile().then(p => tokensLastDays(p))]);
-  const value = <T>(r: PromiseSettledResult<T>) => (r.status === "fulfilled" ? r.value : null);
-  for (const [name, r] of [["heyanpo home", home], ["heyanpo records", records], ["tokens.ci", tokens]] as const)
+/** The desk's screen: tokens.ci's past week and the last song liked on heyanpo; either may be missing. */
+export async function readDesk(): Promise<{ week: WeekDay[] | null; liked: Song | null }> {
+  const [week, records] = await Promise.allSettled([
+    tokensProfile().then(p => lastDays(p)),
+    get("https://heyanpo.com/api/records", { headers: { Accept: "application/json" } }, 8000).then(r => r.json() as Promise<unknown>),
+  ]);
+  for (const [name, r] of [["tokens.ci", week], ["heyanpo records", records]] as const)
     if (r.status === "rejected") console.log(`::warning::${name}: ${(r.reason as Error).message}`);
-  return nowFromSources(value(home), value(records), value(tokens));
+  return { week: week.status === "fulfilled" ? week.value : null, liked: records.status === "fulfilled" ? likedSong(records.value) : null };
 }

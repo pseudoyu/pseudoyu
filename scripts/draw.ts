@@ -1,5 +1,5 @@
 /**
- * The parts every card is drawn with (desk.ts draws the two cards), and what NOW keeps from heyanpo. Pure, so
+ * The parts every card is drawn with, and what the desk keeps from its sources. Pure, so
  * cards.test.ts runs it with `node --test`; read.ts fetches what the cards show.
  *
  * One frame for every card: a black title strip, wells with a 1px bevel, square corners, yellow only in the title
@@ -9,7 +9,7 @@
  * falls back to the reader's system font. Widths are worked out at Plex Mono's 0.6em a glyph, 1em for wide glyphs,
  * and long text is cut to fit.
  *
- * What a card may say: counts and kinds, never what an agent works on; Tokyo and no closer.
+ * What a card may say: counts, kinds and dates, never a time of day or what an agent works on; Tokyo and no closer.
  * A figure that could not be read is left out or marked missing, never filled in.
  */
 import { MONO_400, MONO_500, MONO_600, SANS_600 } from "./assets.ts";
@@ -82,6 +82,20 @@ export function fit(s: string, max: number, size: number, spacing = 0) {
   return `${chars.join("").trimEnd()}…`;
 }
 
+/** `s` broken between words into lines no wider than `max` px. */
+export function wrap(s: string, max: number, size: number, spacing = 0) {
+  const lines: string[] = [];
+  let line = "";
+  for (const word of s.split(/\s+/).filter(Boolean)) {
+    const next = line ? `${line} ${word}` : word;
+    if (line && width(next, size, spacing) > max) {
+      lines.push(line);
+      line = word;
+    } else line = next;
+  }
+  return line ? [...lines, line] : lines;
+}
+
 /** Exact below 1,000, else rounded down to one decimal of K, M or B with a "+": 29,712,000,000 is "29.7B+". */
 export function floored(n: number) {
   if (n < 1000) return Math.floor(n).toLocaleString("en-US");
@@ -95,8 +109,6 @@ export const stars = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1).replac
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 /** YYYY-MM-DD as "DEC 6". */
 export const day = (date: string) => `${MONTHS[Number(date.slice(5, 7)) - 1]} ${Number(date.slice(8, 10))}`;
-/** Unix seconds as "19:25", Tokyo time. */
-export const clock = (at: number) => new Date(at * 1000).toLocaleTimeString("en-GB", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit", hour12: false });
 
 // ---------------------------------------------------------------------------
 // Parts
@@ -128,91 +140,35 @@ export function cell(x: number, y: number, w: number, label: string, value: stri
 }
 
 // ---------------------------------------------------------------------------
-// What the cards show
+// What the desk shows
 // ---------------------------------------------------------------------------
 
-type Song = { title: string; artist: string };
-export type NowData =
-  | { state: "live"; at: number; song: Song | null; liked: Song | null; agents: number; kinds: [string, number][]; hosts: { name: string; up: boolean }[]; tokens: number | null }
-  | { state: "down"; at: number };
+/**
+ * Nothing on a card is a reading of this moment (Yu, 2026-12-06): a card is redrawn hourly and GitHub keeps its copy
+ * for a while longer, so a clock, a song playing or agents running would be out of date by the time anyone reads it.
+ * The desk shows the past week and the last song liked instead, and every card says only the date it was drawn.
+ */
+export type Song = { title: string; artist: string };
+export type WeekDay = { date: string; tokens: number };
 
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj | null => (typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Obj) : null);
 const str = (v: unknown, max = 120) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
-const count = (v: unknown) => (typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 999 ? v : 0);
-/** heyanpo shows a reading once it has waited this long (worker/status.ts DELAY). */
-const HEYANPO_DELAY = 300;
-const KINDS = ["claude", "codex", "gemini", "alma"] as const;
 
-/** heyanpo sends the song as "title · artist". */
-function song(v: unknown): Song | null {
-  const line = str(v);
-  if (!line) return null;
-  const cut = line.lastIndexOf(" · ");
-  return cut > 0 ? { title: line.slice(0, cut), artist: line.slice(cut + 3) } : { title: line, artist: "" };
+/** The newest liked track in heyanpo's /api/records, title and artist only. */
+export function likedSong(records: unknown): Song | null {
+  const tracks = obj(obj(records)?.likes)?.tracks;
+  const first = Array.isArray(tracks) ? obj(tracks[0]) : null;
+  const title = str(first?.title);
+  return title ? { title, artist: str(first?.artist) ?? "" } : null;
 }
 
-/**
- * What NOW shows, from heyanpo's /api/home and /api/records and the past week's tokens. Only counts, kinds, the song
- * and which of the three machines are on are kept; everything else heyanpo says stays out. heyanpo leaves a machine
- * it has not heard from in 15 minutes out of its answer, so a mini that is not live means no reading to show.
- */
-export function nowFromSources(home: unknown, records: unknown, tokens: number | null, checkedAt = Date.now() / 1000): NowData {
-  const h = obj(home);
-  const mini = obj(h?.mini);
-  const at = typeof h?.at === "number" && Number.isFinite(h.at) ? h.at : null;
-  if (!h || !mini || mini.live !== true || at === null) return { state: "down", at: Math.floor(at ?? checkedAt) };
-  const kinds = obj(mini.kinds);
-  const peers = obj(h.peers);
-  const first = obj(obj(obj(records)?.likes)?.tracks && Array.isArray(obj(obj(records)?.likes)?.tracks) ? (obj(obj(records)?.likes)!.tracks as unknown[])[0] : null);
-  const likedTitle = str(first?.title);
-  return {
-    state: "live",
-    at: at - HEYANPO_DELAY,
-    song: song(mini.song),
-    liked: likedTitle ? { title: likedTitle, artist: str(first?.artist) ?? "" } : null,
-    agents: count(mini.agents),
-    kinds: KINDS.map(k => [k, count(kinds?.[k])] as [string, number]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]),
-    hosts: [
-      { name: "mini", up: true },
-      { name: "arch", up: peers?.arch === "on" },
-      { name: "mbp", up: peers?.mbp === "on" },
-    ],
-    tokens: tokens !== null && Number.isFinite(tokens) && tokens > 0 ? tokens : null,
-  };
-}
-
-/** Tokens over the seven days ending on the chart's last day (tokens.ci's own dates); a day it doesn't list had none. */
-export function tokensLastDays(profile: { chartRange: { end: string }; contributions: { date: string; totals: { tokens: number } }[] }, days = 7) {
+/** Tokens on each of the seven days ending on the chart's last day (tokens.ci's own dates); a day it doesn't list had none. */
+export function lastDays(profile: { chartRange: { end: string }; contributions: { date: string; totals: { tokens: number } }[] }, days = 7): WeekDay[] {
   const last = Date.parse(`${profile.chartRange.end}T00:00:00Z`);
-  const first = last - (days - 1) * 86_400_000;
-  return profile.contributions.reduce((sum, d) => {
-    const t = Date.parse(`${d.date}T00:00:00Z`);
-    return t >= first && t <= last ? sum + d.totals.tokens : sum;
-  }, 0);
+  const byDate = new Map(profile.contributions.map(d => [d.date, d.totals.tokens]));
+  return Array.from({ length: days }, (_, i) => {
+    const date = new Date(last - (days - 1 - i) * 86_400_000).toISOString().slice(0, 10);
+    return { date, tokens: byDate.get(date) ?? 0 };
+  });
 }
-
-export type NumbersData = {
-  /** False when any figure is from the committed snapshot; `asOf` is then the oldest snapshot's date. */
-  live: boolean;
-  asOf: string;
-  year: number;
-  /** The contribution calendar's total, private contributions included (not a commit count). */
-  contributions: number;
-  activeDays: number;
-  daysSoFar: number;
-  mergedPrs: number;
-  prRepos: number;
-  ownStars: number;
-  sourceRepos: number;
-};
-
-export type ProjectsData = {
-  live: boolean;
-  asOf: string;
-  projects: { name: string; role: string; stars: number; mine: number; unit: "commits" | "PRs" }[];
-  /** Posts in pseudoyu.com's source (pages/zh/YYYY/…); null when it could not be read. */
-  posts: number | null;
-  /** The newest post in pseudoyu.com's feed; null when it could not be read. */
-  latest: { title: string; date: string } | null;
-};

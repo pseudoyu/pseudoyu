@@ -1,7 +1,7 @@
 /**
  * Writes the cards (cards/*.svg) and the README's two lists from what read.ts reads. .github/workflows/cards.yml runs
  * it every hour and commits whatever changed. A card or list whose source failed stays as last committed; the run
- * fails only when a card has never been drawn at all. The desk is always drawn: a silent machine shows NO SIGNAL.
+ * fails only when a card has never been drawn at all. The desk is always drawn: without tokens.ci its screen says NO SIGNAL.
  *
  *   CARDS_GITHUB_TOKEN=… node scripts/build.ts
  */
@@ -9,9 +9,9 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import type { Size, Theme } from "./draw.ts";
 import { desk } from "./desk.ts";
-import { listed, replaceBlock, renderList } from "./figures.ts";
+import { listed, replaceBlock, renderList, tokyoDate } from "./figures.ts";
 import { ai, files, year } from "./panels.ts";
-import { readDaily, readFiles, readGithub, readNow, readPosts, readTokens, readYear } from "./read.ts";
+import { readDaily, readDesk, readFiles, readGithub, readPosts, readTokens, readYear } from "./read.ts";
 
 const root = new URL("../", import.meta.url);
 const VARIANTS = [["dark", "wide"], ["light", "wide"], ["dark", "narrow"], ["light", "narrow"]] as const;
@@ -27,8 +27,8 @@ async function attempt<T>(what: string, run: () => Promise<T>): Promise<T | null
   }
 }
 
-const [now, daily, posts, github, tokens] = await Promise.all([
-  readNow(),
+const [screen, daily, posts, github, tokens] = await Promise.all([
+  readDesk(),
   attempt("Daily", () => readDaily()),
   attempt("blog feed", () => readPosts()),
   attempt("GitHub", () => readGithub()),
@@ -39,7 +39,7 @@ const filesCard = github && posts && (await attempt("blog", () => readFiles(gith
 const shown = (daily ?? []).filter(listed);
 
 const cards: Record<string, ((t: Theme, s: Size) => string) | null> = {
-  desk: (t, s) => desk(t, s, { now, daily: shown.slice(0, 3) }),
+  desk: (t, s) => desk(t, s, { asOf: tokyoDate(), ...screen, daily: shown.slice(0, 3) }),
   year: yearCard ? (t, s) => year(t, s, yearCard) : null,
   ai: tokens ? (t, s) => ai(t, s, tokens) : null,
   files: filesCard ? (t, s) => files(t, s, filesCard) : null,

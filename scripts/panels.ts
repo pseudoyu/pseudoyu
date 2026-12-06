@@ -80,7 +80,7 @@ export function year(theme: Theme, size: Size, d: YearCard) {
   const alt = `${d.year} in code: ${fmt(d.contributions)} GitHub contributions, private ones included, on ${d.activeDays} of ${d.daysSoFar} days; longest streak ${d.streak.days} days; ${fmt(d.mergedPrs)} merged pull requests in ${d.prRepos} public repositories; ${fmt(d.ownStars)} stars on my own repositories. Languages: ${d.languages.map(l => `${l.name} ${Math.round(l.percent)}%`).join(", ")}.`;
   const o = { theme, alt, css: css(theme), narrow: n };
   const title = `01 · YEAR IN CODE · ${d.year}`;
-  const right = `AS OF ${day(d.asOf)} · HOURLY`;
+  const right = `UPDATED ${day(d.asOf)}`;
   const langs = d.languages.map(l => ({ name: l.name, share: l.percent / 100 }));
   if (n) {
     return frame(400, 528, title, right, figures(cells, true)
@@ -102,15 +102,15 @@ export function ai(theme: Theme, size: Size, d: TokenFigures) {
   const n = size === "narrow";
   const cells: [string, string, string][] = [
     ["TOKENS", floored(d.tokens), `SINCE ${MONTHS[Number(d.since.slice(5, 7)) - 1]} ${d.since.slice(0, 4)}`],
-    ["PAST 7 DAYS", floored(d.week), "TOKENS"],
+    ["BUSIEST DAY", floored(d.busiest.tokens), `${day(d.busiest.date)} ${d.busiest.date.slice(0, 4)}`],
     ["ACTIVE DAYS", `${d.activeDays}/${d.rangeDays}`, "PAST YEAR"],
     ["SESSIONS", fmt(d.sessions), "ALL TIME"],
     ["CACHE READS", `${Math.round(d.cacheShare * 100)}%`, "OF EVERY TOKEN"],
   ];
-  const alt = `AI coding, from tokens.ci: ${floored(d.tokens)} tokens since ${d.since}, ${floored(d.week)} in the past seven days, on ${d.activeDays} of the past ${d.rangeDays} days, over ${fmt(d.sessions)} sessions. Tools: ${d.tools.map(t => `${t.name} ${Math.round(t.share * 100)}%`).join(", ")}.`;
+  const alt = `AI coding, from tokens.ci: ${floored(d.tokens)} tokens since ${d.since}, ${floored(d.busiest.tokens)} on the busiest day, ${d.busiest.date}, on ${d.activeDays} of the past ${d.rangeDays} days, over ${fmt(d.sessions)} sessions. Tools: ${d.tools.map(t => `${t.name} ${Math.round(t.share * 100)}%`).join(", ")}.`;
   const o = { theme, alt, css: css(theme), narrow: n };
   const title = "02 · AI CODING · TOKENS.CI";
-  const right = `AS OF ${day(d.asOf)}`;
+  const right = `UPDATED ${day(d.asOf)}`;
   /** The split as one bar of steps, most used first and darkest. */
   const split = (x: number, y: number, w: number) => {
     let at = x;
@@ -167,7 +167,7 @@ export function files(theme: Theme, size: Size, d: FilesCard) {
     + T("l", x + 12, y + 92, "LATEST") + T("d", x + 12, y + 112, fit(d.latest.title, w - 24, DV.size, DV.spacing))
     + T("s", x + 12, y + 128, `${day(d.latest.date)} ${d.latest.date.slice(0, 4)}`);
   const title = "03 · OPEN SOURCE AND WRITING";
-  const right = `AS OF ${day(d.asOf)} · HOURLY`;
+  const right = `UPDATED ${day(d.asOf)}`;
   if (n) return frame(400, 40 + listH + 8 + 144 + 16, title, right, rows(16, 40, 368, false) + writing(16, 40 + listH + 8, 368, 144), { theme, alt, narrow: true });
   return frame(846, 40 + listH + 16, title, right, rows(16, 40, 532, true) + writing(556, 40, 274, listH), { theme, alt });
 }

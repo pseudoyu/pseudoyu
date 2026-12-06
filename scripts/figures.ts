@@ -66,14 +66,14 @@ const TOOL_NAMES: Record<string, string> = {
 const utc = (date: string) => Date.parse(`${date}T00:00:00Z`);
 
 /**
- * The AI coding card from tokens.ci's public profile: all-time tokens, cache reads and sessions (stats.*), the seven
- * days ending on the chart's last day, active days in the chart's year, each tool's share of every token, and
+ * The AI coding card from tokens.ci's public profile: all-time tokens, cache reads and sessions (stats.*), the busiest
+ * day in the chart, active days in the chart's year, each tool's share of every token, and
  * tokens.ci's own intensity (a day's cost against the busiest day, in quarters) for each day of the chart.
  */
 export function tokenFigures(p: TokensProfile) {
   if (!(p.stats.totalTokens > 0) || !p.contributions.length) throw new Error("tokens.ci: no tokens");
   const last = utc(p.chartRange.end);
-  const week = p.contributions.reduce((s, d) => (utc(d.date) > last - 7 * 86_400_000 && utc(d.date) <= last ? s + d.totals.tokens : s), 0);
+  const busiest = p.contributions.reduce((b, d) => (d.totals.tokens > b.tokens ? { date: d.date, tokens: d.totals.tokens } : b), { date: p.chartRange.end, tokens: 0 });
   const byTool = new Map<string, number>();
   for (const d of p.contributions)
     for (const c of d.clients) byTool.set(c.client, (byTool.get(c.client) ?? 0) + Object.values(c.models).reduce((s, m) => s + m.tokens, 0));
@@ -87,7 +87,7 @@ export function tokenFigures(p: TokensProfile) {
     asOf: tokyoDate(Date.parse(p.updatedAt)),
     since: p.dateRange.start,
     tokens: p.stats.totalTokens,
-    week,
+    busiest,
     cacheShare: p.stats.cacheReadTokens / p.stats.totalTokens,
     sessions: p.stats.sessionCount,
     activeDays: p.stats.activeDays,

@@ -1,17 +1,19 @@
 /**
- * The README's top picture, a desk: who, one line on what I do these days, and on the desk the Machine with the live
- * reading on its screen. Same frame, type, grid and palette as the sheets under it (panels.ts), so they read as one.
+ * The README's top picture, a desk: who, one line on what I do these days, the Machine on the desk, and under the desk
+ * the introduction as a file's rows. Same frame, type, grid and palette as the sheets under it (panels.ts), so they
+ * read as one.
  *
  * The objects are pseudoyu.com's desk (branch feat/machine-redesign: MachineCrt.vue, the desk scene's lamp, mini and
  * printer) drawn flat, in that branch's colours (src/styles/poi.css: plastic, navy glass, cream phosphor). Each one
- * shows something real or nothing: the screen the reading from heyanpo and tokens.ci, the mini one light per agent
- * running, the printer the Daily's (@pseudoyulife) newest posts on its slip, the lamp lit in the dark version.
+ * shows something real or nothing: the screen the past week's tokens (tokens.ci) and the last song liked (heyanpo), the
+ * mini one light per day of that week with any, the printer the Daily's (@pseudoyulife) newest posts on its slip, the
+ * lamp lit in the dark version. Nothing is a reading of this moment (see draw.ts).
  * The desk's floor plan and photo prints stay off: no house on GitHub.
  *
  * Motion is CSS inside the SVG, which GitHub's <img> runs (no script runs there): the cursor blinks, one band of light
  * rolls down the glass, the mini's lights breathe. All of it stops under prefers-reduced-motion.
  */
-import { SEL, T, TOKENS, clock, esc, fit, floored, frame, groove, width, type NowData, type Size, type Theme } from "./draw.ts";
+import { SEL, T, TOKENS, day, esc, fit, floored, frame, groove, well, width, wrap, type Size, type Song, type Theme, type WeekDay } from "./draw.ts";
 import type { DailyEntry } from "./figures.ts";
 
 // ---------------------------------------------------------------------------
@@ -39,7 +41,7 @@ function css(theme: Theme) {
     + `.pl{fill:url(#plate)}.plt{fill:${GLASS.text};font-size:8px;font-weight:600;letter-spacing:.14em}.plt .b{fill:#8b8b88}`
     + `.bz{fill:url(#plate);stroke:${o.caseK}}.gl{fill:url(#glass);stroke:${GLASS.edge}}`
     + `.sl{fill:#000;opacity:.22}.roll{fill:url(#roll)}`
-    + `.ph{fill:${GLASS.text};font-size:10px;letter-spacing:.04em}.ph .k{fill:${GLASS.dim}}.ph.dim{fill:${GLASS.dim}}.ph .y,.y{fill:${SEL}}`
+    + `.ph{fill:${GLASS.text};font-size:9px;letter-spacing:.02em}.ph .k{fill:${GLASS.dim}}.ph.dim{fill:${GLASS.dim}}.ph .y,.y{fill:${SEL}}`
     + `.dt{fill:${o.deskTop}}.df{fill:${o.deskFront}}.dk{fill:none;stroke:${o.deskK}}.ds{fill:none;stroke:${o.deskSeam}}`
     + `.mn{fill:${o.mini};stroke:${o.miniK}}.lo-{fill:${o.ledOff}}.led{fill:${GLASS.text}}`
     + `.slp{fill:${o.slip};stroke:${o.caseLo}}.sli{fill:${o.slipInk};font-size:8px;letter-spacing:.02em}.sli.h{font-weight:600;letter-spacing:.06em}.sli.m{opacity:.62;font-size:7px;letter-spacing:.08em}.tear{fill:none;stroke:${o.caseLo};stroke-dasharray:2 2}`
@@ -49,7 +51,9 @@ function css(theme: Theme) {
     + `.roll{animation:roll 9s linear infinite}@keyframes roll{from{transform:translateY(-36px)}to{transform:translateY(140px)}}`
     + `.led{animation:breathe 4.8s ease-in-out infinite}@keyframes breathe{50%{opacity:.6}}`
     + `@media (prefers-reduced-motion:reduce){.cur,.roll,.led{animation:none}.roll{display:none}}`
-    + `.id{fill:${TOKENS[theme].text2};font-size:12px;letter-spacing:.01em}`;
+    + `.id{fill:${TOKENS[theme].text2};font-size:12px;letter-spacing:.01em}`
+    + `.bar{fill:${GLASS.text}}.bar0{fill:${GLASS.dim};opacity:.5}.phs{fill:${GLASS.dim};font-size:7px;letter-spacing:.08em}`
+    + `.p{fill:${TOKENS[theme].text2};font-size:${BODY.size}px;letter-spacing:.01em}.rule{stroke:${TOKENS[theme].wellEdge};stroke-opacity:.6}`;
 }
 
 function defs(theme: Theme) {
@@ -90,35 +94,42 @@ function machine(lines: string) {
 
 /** One line of phosphor on the glass: `k` is a dim label column, the rest the reading. */
 const ph = (y: number, k: string, v: string, cls = "") => `<text class="ph${cls ? ` ${cls}` : ""}" x="28" y="${y}"><tspan class="k">${esc(k.padEnd(8, " ").replace(/ /g, " "))}</tspan>${esc(v)}</text>`;
+/** The glass's text: 9px, so a song's title and its artist each fit a line whole (Yu, 2026-12-06); 194px from x 28. */
+const PH = { size: 9, spacing: 0.18 };
 const ROOM = 194;
-const fitPh = (s: string, used: number) => fit(s, ROOM - used, 10, 0.4);
+const fitPh = (s: string, used = 0) => fit(s, ROOM - used, PH.size, PH.spacing);
 
-/** The reading on the screen: seven lines, or NO SIGNAL. */
-function screen(d: NowData) {
-  const y = (i: number) => 55 + i * 14;
-  const prompt = (i: number) => `<text class="ph" x="28" y="${y(i)}"><tspan class="y">&gt;#</tspan></text><rect class="cur" x="44" y="${y(i) - 8}" width="6" height="10" fill="${SEL}"/>`;
-  if (d.state === "down") {
-    return `<text class="ph" x="28" y="${y(0)}">NO SIGNAL</text>`
-      + `<text class="ph dim" x="28" y="${y(1)}">Nothing from the mini right now.</text>` + ph(y(3), "CHECKED", `${clock(d.at)} JST`) + prompt(5);
+const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
+const weekday = (date: string) => WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()];
+
+/**
+ * The screen: the past week's tokens, total and busiest day over seven bars, then the last song liked, its title and
+ * artist each on a line of their own, the cursor after it. Without tokens.ci, NO SIGNAL where the week goes.
+ */
+function screen(week: WeekDay[] | null, liked: Song | null) {
+  const cursor = (x: number, y: number) => `<rect class="cur" x="${x}" y="${y - 7}" width="5" height="8" fill="${SEL}"/>`;
+  let song = `<text class="ph" x="28" y="139"><tspan class="y">&gt;#</tspan></text>` + cursor(Math.round(28 + width(">#", PH.size, PH.spacing) + 3), 139);
+  if (liked) {
+    const artist = fitPh(liked.artist.toUpperCase());
+    song = T("phs", 28, 115, "LAST LIKED") + T("ph", 28, 127, fitPh(liked.title))
+      + (artist ? T("ph dim", 28, 139, artist) : "") + cursor(Math.round(28 + width(artist || fitPh(liked.title), PH.size, PH.spacing) + 3), artist ? 139 : 127);
   }
-  const lab = width("AUDIO".padEnd(8, " "), 10, 0.4);
-  const audio = d.song
-    ? ph(y(1), "AUDIO", fitPh(d.song.title, lab)) + ph(y(2), "", fitPh(d.song.artist.toUpperCase(), lab), "")
-    : ph(y(1), "AUDIO", "SILENT") + (d.liked ? ph(y(2), "", fitPh(`LIKED · ${d.liked.title}`, lab), "dim") : "");
-  const kinds = d.kinds.map(([k, c]) => `${k.toUpperCase()} ${c}`).join(" ");
-  const hosts = `<text class="ph" x="28" y="${y(5)}"><tspan class="k">${"HOSTS".padEnd(8, " ").replace(/ /g, "\u00a0")}</tspan>${d.hosts.map(h => `<tspan${h.up ? "" : ' class="k"'}>${h.name.toUpperCase()}</tspan>`).join(" ")}</text>`;
-  return ph(y(0), "NOW", `${clock(d.at)} JST`)
-    + audio
-    + ph(y(3), "AGENTS", fitPh(`${d.agents}${kinds ? ` · ${kinds}` : ""}`, lab))
-    + ph(y(4), "TOKENS", d.tokens === null ? "— TOKENS.CI DOWN" : `${floored(d.tokens)} IN 7 DAYS`)
-    + hosts + prompt(6);
+  if (!week) return `<text class="ph" x="28" y="54">NO SIGNAL</text><text class="ph dim" x="28" y="67">Nothing from tokens.ci.</text>` + song;
+  const total = week.reduce((s, d) => s + d.tokens, 0);
+  const top = week.reduce((b, d) => (d.tokens > b.tokens ? d : b), week[0]);
+  const max = Math.max(1, top.tokens);
+  const bars = week.map((d, i) => {
+    const x = 30 + i * 27;
+    const h = d.tokens ? Math.max(2, Math.round((d.tokens / max) * 28)) : 1;
+    return `<rect class="${d.tokens ? "bar" : "bar0"}" x="${x}" y="${90 - h}" width="19" height="${h}"/>` + T("phs", x + 9.5, 100, weekday(d.date), 'text-anchor="middle"');
+  }).join("");
+  return ph(54, "7 DAYS", `${floored(total)} TOKENS`) + T("phs", 222, 54, `BEST ${day(top.date)}`, 'text-anchor="end"') + bars + song;
 }
 
-/** The mini, 92 by 24: one light per agent running, up to 16. */
-function mini(agents: number) {
-  const lit = Math.min(agents, 16);
+/** The mini, 92 by 24: one light per day of the past week with any tokens. */
+function mini(week: WeekDay[] | null) {
   return `<rect class="mn" x=".5" y=".5" width="91" height="23" rx="3"/><path class="ds" d="M4 5.5H88"/>`
-    + Array.from({ length: 16 }, (_, i) => `<rect class="${i < lit ? "led" : "lo-"}" x="${16 + i * 4.4}" y="16" width="2.6" height="2"/>`).join("");
+    + Array.from({ length: 7 }, (_, i) => `<rect class="${week?.[i]?.tokens ? "led" : "lo-"}" x="${30 + i * 5}" y="16" width="3" height="2"/>`).join("");
 }
 
 /**
@@ -176,31 +187,60 @@ function slab(x0: number, x1: number, y: number, depth = 28, front = 20) {
 // 1 · The desk
 // ---------------------------------------------------------------------------
 
-export type DeskData = { now: NowData; daily: DailyEntry[] };
+export type DeskData = { asOf: string; week: WeekDay[] | null; liked: Song | null; daily: DailyEntry[] };
 
-/** The copy beside the desk. One line who, one line what these days; the links sit under the pictures in Markdown. */
+/** The copy beside the desk, and the introduction's rows under it. The links sit under the pictures in Markdown. */
 export const COPY = {
   label: "ADMIN · PSEUDOYU",
-  who: ["Founder of Web3Insight.", "Core maintainer of RSSHub."],
+  who: ["Indie developer. Founder of Web3Insight.", "Core maintainer of RSSHub."],
   now: ["These days I run coding agents more", "than I type. The machine watches them."],
+  rows: [
+    ["BUILD", "Products end to end, from the interface down to the server."],
+    ["WRITE", "Blog posts about life, love, my cat, open source and coding, and a Daily of smaller things: notes, and what I read, watch and listen to."],
+    ["OFF KEYBOARD", "My camera, films, series and anime."],
+    ["AIM", "To keep learning and become a better person."],
+    ["SAY HI", "If you're around Tokyo, let's get a coffee."],
+  ] as [string, string][],
 };
 
+/** The rows' text: 13px Plex Mono, one step above the desk's notes, since this is the part to read. */
+export const BODY = { size: 13, spacing: 0.13 };
+/** Each row's lines in a column `max` px wide. */
+export const rowLines = (max: number) => COPY.rows.map(([label, text]) => ({ label, lines: wrap(text, max, BODY.size, BODY.spacing) }));
+
+/** The introduction's rows in a well at `top`: label beside its text when wide, over it when narrow. Returns the SVG and the well's bottom. */
+function notes(narrow: boolean, top: number) {
+  const box = narrow ? { x: 16, w: 368 } : { x: 16, w: 814 };
+  const textX = narrow ? box.x + 12 : box.x + 160;
+  let y = top + 26;
+  let svg = "";
+  rowLines(box.x + box.w - 12 - textX).forEach((row, i) => {
+    if (i) svg += `<path class="rule" d="M${box.x + 12} ${y - 15.5}H${box.x + box.w - 12}"/>`;
+    svg += T("l", box.x + 12, y, row.label);
+    if (narrow) y += 18;
+    row.lines.forEach((line, j) => (svg += T("p", textX, y + j * 20, line)));
+    y += (row.lines.length - 1) * 20 + 32;
+  });
+  const bottom = y - 14;
+  return { svg: well(box.x, top, box.w, bottom - top) + svg, bottom };
+}
+
 function deskAlt(d: DeskData) {
-  const n = d.now;
-  const reading = n.state === "down"
-    ? "The machine's screen says no signal."
-    : `On the machine's screen: ${n.song ? `${n.song.title} by ${n.song.artist} playing` : "nothing playing"}, ${n.agents} coding agents running, ${n.tokens ? `${floored(n.tokens)} tokens in the past seven days` : "no token count"}.`;
-  return `pseudoyu, in Tokyo. ${COPY.who.join(" ")} ${COPY.now.join(" ")} ${reading}${d.daily.length ? ` On the printer, the Daily's newest: ${d.daily.map(e => e.text.slice(0, 60)).join(" / ")}.` : ""}`;
+  const total = d.week?.reduce((s, w) => s + w.tokens, 0);
+  const reading = d.week ? `On the machine's screen, ${floored(total ?? 0)} tokens in the past seven days, day by day` : "The machine's screen says no signal";
+  return `pseudoyu, in Tokyo. ${COPY.who.join(" ")} ${COPY.now.join(" ")} ${reading}${d.liked ? `, and the last song liked, ${d.liked.title}${d.liked.artist ? ` by ${d.liked.artist}` : ""}` : ""}.`
+    + `${d.daily.length ? ` On the printer, the Daily's newest: ${d.daily.map(e => e.text.slice(0, 60)).join(" / ")}.` : ""}`
+    + ` ${COPY.rows.map(([label, text]) => `${label[0]}${label.slice(1).toLowerCase()}: ${text}`).join(" ")}`;
 }
 
 export function desk(theme: Theme, size: Size, d: DeskData) {
   const dark = theme === "dark";
-  const agents = d.now.state === "live" ? d.now.agents : 0;
-  const right = d.now.state === "live" ? `AS OF ${clock(d.now.at)} JST` : `NO SIGNAL · ${clock(d.now.at)} JST`;
+  const right = `UPDATED ${day(d.asOf)}`;
   const struck = `<tspan class="x" text-decoration="line-through">boring</tspan>`;
-  const o = { theme, alt: deskAlt(d), sans: true, css: css(theme), lost: d.now.state === "down" };
+  const o = { theme, alt: deskAlt(d), sans: true, css: css(theme), lost: !d.week };
   if (size === "narrow") {
-    return frame(400, 500, "ADMIN FILE · PSEUDOYU", right, defs(theme)
+    const rows = notes(true, 512);
+    return frame(400, rows.bottom + 16, "ADMIN FILE · PSEUDOYU", right, defs(theme)
       + T("l", 16, 58, COPY.label)
       + `<text class="h1" x="16" y="90" style="font-size:22px">pseudoyu, in Tokyo, is</text>`
       + `<text class="h1" x="16" y="118" style="font-size:22px">shipping ${struck} projects.</text>`
@@ -209,12 +249,14 @@ export function desk(theme: Theme, size: Size, d: DeskData) {
       + T("id", 16, 210, COPY.now[0]) + T("id", 16, 228, COPY.now[1])
       + slab(2, 398, 450, 26, 22)
       + `<g transform="translate(0 356) scale(.8)">${lamp(dark)}</g>`
-      + `<g transform="translate(52 254) scale(.96)">${machine(screen(d.now))}</g>`
+      + `<g transform="translate(52 254) scale(.96)">${machine(screen(d.week, d.liked))}</g>`
       + `<g transform="translate(296 408) scale(.9)">${printer(d.daily)}</g>`
-      + `<g transform="translate(144 450) scale(.9)">${mini(agents)}</g>`,
+      + `<g transform="translate(144 450) scale(.9)">${mini(d.week)}</g>`
+      + rows.svg,
       { ...o, narrow: true });
   }
-  return frame(846, 318, "ADMIN FILE · PSEUDOYU", right, defs(theme)
+  const rows = notes(false, 332);
+  return frame(846, rows.bottom + 16, "ADMIN FILE · PSEUDOYU", right, defs(theme)
     + slab(2, 844, 266, 28, 22)
     + T("l", 28, 62, COPY.label)
     + `<text class="h1" x="28" y="98" style="font-size:24px">pseudoyu, in Tokyo, is</text>`
@@ -223,8 +265,9 @@ export function desk(theme: Theme, size: Size, d: DeskData) {
     + groove(28, 340, 202)
     + T("id", 28, 228, COPY.now[0]) + T("id", 28, 246, COPY.now[1])
     + `<g transform="translate(372 160)">${lamp(dark)}</g>`
-    + `<g transform="translate(450 72)">${machine(screen(d.now))}</g>`
+    + `<g transform="translate(450 72)">${machine(screen(d.week, d.liked))}</g>`
     + `<g transform="translate(716 214)">${printer(d.daily)}</g>`
-    + `<g transform="translate(536 268)">${mini(agents)}</g>`,
+    + `<g transform="translate(536 268)">${mini(d.week)}</g>`
+    + rows.svg,
     o);
 }
