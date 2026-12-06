@@ -118,7 +118,7 @@ test("the Daily's posts are sorted into kinds, and the printer prints the newest
   assert.equal(daily[0].date, "2026-12-05");
   const svg = desk("light", "wide", at());
   assert.match(svg, /@PSEUDOYULIFE/);
-  assert.match(svg, /12\.05 SONG/);
+  assert.match(svg, /12-05 · SONG/);
   assert.doesNotMatch(svg, /moving to Linux/, "three posts on the slip");
   assert.doesNotMatch(desk("light", "wide", at({ daily: [] })), /@PSEUDOYULIFE/);
 });
@@ -200,4 +200,17 @@ test("fit cuts text to a width, counting CJK glyphs as wide", () => {
   const cut = fit("A very long song title that goes on", 120, 10);
   assert.ok(cut.endsWith("…") && width(cut, 10) <= 120);
   assert.ok(width("三十而立", 10) > width("abcd", 10));
+});
+
+test("the yellow is only in the title strip and on the cursor", () => {
+  for (const svg of every()) {
+    const rest = svg.replace(/\.tt\{[^}]*\}/, "").replace(/<rect class="cur"[^>]*\/>/g, "");
+    assert.doesNotMatch(rest, /#f2e02a/i);
+  }
+});
+
+test("labels are measured at Plex Sans's own advances, figures at its even 0.6em", () => {
+  assert.equal(width("2026", 10, 0, "sans"), 24);
+  assert.ok(width("iiii", 12, 0, "sans") < width("iiii", 12) && width("WWWW", 12, 0, "sans") > width("WWWW", 12));
+  assert.equal(fit("LANGUAGES · PUBLIC REPOS", 230, 12, 0.72, "sans"), "LANGUAGES · PUBLIC REPOS");
 });

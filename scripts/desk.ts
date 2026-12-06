@@ -20,50 +20,70 @@ import type { DailyEntry } from "./figures.ts";
 // Palette: pseudoyu.com feat/machine-redesign, src/styles/poi.css
 // ---------------------------------------------------------------------------
 
+/**
+ * The hardware's plastic (--plastic-a/b/c, --plastic-hi, --color-plastic-edge as the case's lo), edge-k round it, the
+ * bezel's --color-primary-a to --color-title, the receipt's paper (--color-surface). The desk's wood is our own: the site
+ * draws its desk in three.js.
+ */
 const OBJ = {
   light: {
-    caseA: "#dfd8c6", caseB: "#cbc2ab", caseC: "#bdb49d", caseHi: "#f6f1e4", caseLo: "#8c8471", caseK: "#3b362d", plateA: "#3a3933", plateB: "#0e0e0d",
-    deskTop: "#bfb59d", deskFront: "#8c8471", deskSeam: "#b1a78e", deskK: "#3b362d", mini: "#f6f1e4", miniK: "#8c8471", ledOff: "#b5ad98",
-    slip: "#fbf8f0", slipInk: "#3f3a31", shade: "#dfd8c6", lampBase: "#1d1b17",
+    caseA: "#dfd8c6", caseB: "#cbc2ab", caseC: "#bdb49d", caseHi: "#f6f1e4", caseLo: "#8c8471", caseK: "#3b362d", plateA: "#3a3933", plateB: "#0e0e0d", plateEdge: "#000000",
+    deskTop: "#d9d1bd", deskFront: "#a39b88", deskSeam: "#cbc2ab", deskK: "#3b362d", mini: "#f6f1e4", miniK: "#8c8471", ledOff: "#d7d0c1",
+    paper: "#fcfbf7", paperInk: "#16161a", paperRule: "#a39b88", shade: "#dfd8c6", lampBase: "#16161a", ink: "#3a3834", key: "#16161a",
   },
   dark: {
-    caseA: "#262625", caseB: "#171716", caseC: "#262625", caseHi: "#3c3c3a", caseLo: "#000000", caseK: "#6e6e6b", plateA: "#050505", plateB: "#050505",
-    deskTop: "#161513", deskFront: "#0d0c0b", deskSeam: "#1d1c19", deskK: "#3c3c3a", mini: "#2b2b29", miniK: "#6e6e6b", ledOff: "#3c3c3a",
-    slip: "#d9d3c3", slipInk: "#2a2722", shade: "#2b2b29", lampBase: "#050505",
+    caseA: "#262625", caseB: "#171716", caseC: "#262625", caseHi: "#3c3c3a", caseLo: "#000000", caseK: "#6e6e6b", plateA: "#050505", plateB: "#050505", plateEdge: "#6e6e6b",
+    deskTop: "#161513", deskFront: "#0d0c0b", deskSeam: "#1d1c19", deskK: "#3c3c3a", mini: "#262625", miniK: "#6e6e6b", ledOff: "#262625",
+    paper: "#111110", paperInk: "#e2e2df", paperRule: "#6e6e6b", shade: "#262625", lampBase: "#050505", ink: "#c9c9c6", key: "#e2e2df",
   },
 } as const;
+/** The glass: --color-term and its text, dim and edge; the core and rim of MachineCrt.vue's radial gradient. */
 const GLASS = { mid: "#0c1a3d", core: "#13265a", rim: "#060d22", edge: "#2a3f73", text: "#ece4cf", dim: "#8d93a8" };
 
 function css(theme: Theme) {
   const o = OBJ[theme];
-  return `.cs{fill:url(#case);stroke:${o.caseK}}.chi{fill:none;stroke:${o.caseHi}}.clo{fill:none;stroke:${o.caseLo}}`
-    + `.scw{fill:${o.caseHi};stroke:${o.caseLo}}.grl{stroke:${o.caseLo};stroke-width:1}`
-    + `.pl{fill:url(#plate)}.plt{fill:${GLASS.text};font-size:8px;font-weight:600;letter-spacing:.14em}.plt .b{fill:#8b8b88}`
-    + `.bz{fill:url(#plate);stroke:${o.caseK}}.gl{fill:url(#glass);stroke:${GLASS.edge}}`
+  const t = TOKENS[theme];
+  return `.cs{fill:url(#case);stroke:${o.caseK}}.chi{fill:none;stroke:${o.caseHi}}.clo{fill:none;stroke:${o.caseLo}}.chi2{fill:none;stroke:${o.caseHi};stroke-opacity:.45;stroke-width:2}.clo2{fill:none;stroke:${o.caseLo};stroke-opacity:.45;stroke-width:2}`
+    + `.drop{fill:${o.caseK}}.scw{fill:url(#screw);stroke:${o.caseLo}}.grl{stroke:${o.caseLo};stroke-width:1}.grh{stroke:${o.caseHi};stroke-width:1}`
+    + `.eye{fill:#05070c;stroke:${o.caseK}}.pl{fill:url(#plate)}.plt{fill:${GLASS.text};font-size:8px;font-weight:600;letter-spacing:.16em}.ple{fill:none;stroke:${o.plateEdge}}`
+    + `.bz{fill:url(#plate)}.gl{fill:url(#glass)}.glk{fill:none;stroke:#050505;stroke-width:2}`
     + `.sl{fill:#000;opacity:.22}.roll{fill:url(#roll)}`
-    + `.ph{fill:${GLASS.text};font-size:9px;letter-spacing:.02em}.ph .k{fill:${GLASS.dim}}.ph.dim{fill:${GLASS.dim}}.ph .y,.y{fill:${SEL}}`
+    + `.ph{fill:${GLASS.text};font-size:9px;letter-spacing:.02em}.ph .k{fill:${GLASS.dim}}.ph.dim{fill:${GLASS.dim}}.glow{filter:url(#glow)}`
+    + `.pnl{fill:url(#panel)}.knb{fill:url(#knob);stroke:${o.caseK}}.ndl{stroke:${o.key};stroke-width:1.5;stroke-linecap:square}`
+    + `.key{fill:url(#key);stroke:${o.caseK}}.kl{fill:${o.ink};font-size:5px;font-weight:600;letter-spacing:.1em}`
     + `.dt{fill:${o.deskTop}}.df{fill:${o.deskFront}}.dk{fill:none;stroke:${o.deskK}}.ds{fill:none;stroke:${o.deskSeam}}`
     + `.mn{fill:${o.mini};stroke:${o.miniK}}.lo-{fill:${o.ledOff}}.led{fill:${GLASS.text}}`
-    + `.slp{fill:${o.slip};stroke:${o.caseLo}}.sli{fill:${o.slipInk};font-size:8px;letter-spacing:.02em}.sli.h{font-weight:600;letter-spacing:.06em}.sli.m{opacity:.62;font-size:7px;letter-spacing:.08em}.tear{fill:none;stroke:${o.caseLo};stroke-dasharray:2 2}`
+    + `.ppr{fill:${o.paper}}.pps{fill:none;stroke:${o.caseK}}.ppt{fill:none;stroke:${o.paperRule};stroke-opacity:.7}.ppd{fill:none;stroke:${o.paperRule};stroke-dasharray:2 2}`
+    + `.sli{fill:${o.paperInk};font-size:8px;letter-spacing:.02em}.sli.h{font-weight:600;letter-spacing:.14em}.sli.m{fill:${t.muted};font-size:7px;letter-spacing:.06em}`
+    + `.pn{fill:${o.ink};font-size:7px;font-weight:600;letter-spacing:.2em}.pn .w4{font-weight:400;letter-spacing:.08em}.pnt{fill:${t.muted};font-size:6px;font-weight:500;letter-spacing:.12em}`
+    + `.pled{stroke:${o.caseK};fill:${o.ledOff}}.pled.on{fill:${o.key}}.slot{fill:${t.title}}`
     + `.shd{fill:${o.shade};stroke:${o.caseK}}.lb{fill:${o.lampBase}}.arm{stroke:${o.lampBase};stroke-width:3;fill:none;stroke-linecap:round}`
     + `.lit{fill:url(#cone)}.bulb{fill:#ffe3a8}`
     + `.cur{animation:blink 1.06s steps(1,end) infinite}@keyframes blink{50%{opacity:0}}`
     + `.roll{animation:roll 9s linear infinite}@keyframes roll{from{transform:translateY(-36px)}to{transform:translateY(140px)}}`
     + `.led{animation:breathe 4.8s ease-in-out infinite}@keyframes breathe{50%{opacity:.6}}`
     + `@media (prefers-reduced-motion:reduce){.cur,.roll,.led{animation:none}.roll{display:none}}`
-    + `.id{fill:${TOKENS[theme].text2};font-size:12px;letter-spacing:.01em}`
-    + `.bar{fill:${GLASS.text}}.bar0{fill:${GLASS.dim};opacity:.5}.phs{fill:${GLASS.dim};font-size:7px;letter-spacing:.08em}`
-    + `.p{fill:${TOKENS[theme].text2};font-size:${BODY.size}px;letter-spacing:.01em}.rule{stroke:${TOKENS[theme].wellEdge};stroke-opacity:.6}`;
+    + `.id{fill:${t.text2};font-size:12px;letter-spacing:.01em}`
+    + `.bar{fill:${GLASS.text}}.bar0{fill:${GLASS.dim};opacity:.5}.base{stroke:${GLASS.dim};stroke-opacity:.45}.phs{fill:${GLASS.dim};font-size:7px;letter-spacing:.08em}`
+    + `.p{fill:${t.text2};font-size:${BODY.size}px;letter-spacing:.01em}.rule{stroke:${t.hair};stroke-opacity:.55}`;
 }
 
 function defs(theme: Theme) {
   const o = OBJ[theme];
+  const lin = (id: string, a: string, b: string, c?: string, angle = 'x1="0" y1="0" x2="0" y2="1"') => `<linearGradient id="${id}" ${angle}><stop offset="0" stop-color="${a}"/>${c ? `<stop offset=".7" stop-color="${b}"/><stop offset="1" stop-color="${c}"/>` : `<stop offset="1" stop-color="${b}"/>`}</linearGradient>`;
   return `<defs>`
-    + `<linearGradient id="case" x1="0" y1="0" x2=".18" y2="1"><stop offset="0" stop-color="${o.caseA}"/><stop offset=".7" stop-color="${o.caseB}"/><stop offset="1" stop-color="${o.caseC}"/></linearGradient>`
-    + `<linearGradient id="plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${o.plateA}"/><stop offset="1" stop-color="${o.plateB}"/></linearGradient>`
+    // MachineCrt.vue's case: linear-gradient(170deg, a, b 70%, c)
+    + lin("case", o.caseA, o.caseB, o.caseC, 'x1="0" y1="0" x2=".18" y2="1"')
+    + lin("plate", o.plateA, o.plateB)
+    + lin("panel", o.caseC, o.caseB)
+    + lin("key", o.caseA, o.caseB)
+    + `<radialGradient id="knob" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="${o.caseHi}"/><stop offset=".55" stop-color="${o.caseB}"/><stop offset="1" stop-color="${o.caseC}"/></radialGradient>`
+    + `<radialGradient id="screw" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="${o.caseHi}"/><stop offset="1" stop-color="${o.caseC}"/></radialGradient>`
     + `<radialGradient id="glass" cx=".5" cy=".45" r=".75"><stop offset="0" stop-color="${GLASS.core}"/><stop offset=".55" stop-color="${GLASS.mid}"/><stop offset="1" stop-color="${GLASS.rim}"/></radialGradient>`
-    + `<linearGradient id="roll" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ece4cf" stop-opacity="0"/><stop offset=".5" stop-color="#ece4cf" stop-opacity=".07"/><stop offset="1" stop-color="#ece4cf" stop-opacity="0"/></linearGradient>`
+    + `<linearGradient id="roll" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ece4cf" stop-opacity="0"/><stop offset=".5" stop-color="#ece4cf" stop-opacity=".055"/><stop offset="1" stop-color="#ece4cf" stop-opacity="0"/></linearGradient>`
     + `<linearGradient id="cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd48a" stop-opacity=".28"/><stop offset="1" stop-color="#ffd48a" stop-opacity="0"/></linearGradient>`
+    // the phosphor's glow (.in's text-shadow), kept faint so 9px stays sharp
+    + `<filter id="glow" x="-5%" y="-20%" width="110%" height="140%"><feGaussianBlur stdDeviation="1.4" result="b"/><feComponentTransfer in="b" result="g"><feFuncA type="linear" slope=".55"/></feComponentTransfer><feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`
     + `<pattern id="lines" width="4" height="3" patternUnits="userSpaceOnUse"><rect y="2" width="4" height="1" class="sl"/></pattern>`
     + `</defs>`;
 }
@@ -72,24 +92,35 @@ function defs(theme: Theme) {
 // The objects, each drawn at its own origin and placed with a transform
 // ---------------------------------------------------------------------------
 
-/** The Machine: MachineCrt.vue's case, plate, grille, eye, bezel, glass and knobs, 250 by 200. */
+/**
+ * The Machine, 250 by 200, as MachineCrt.vue builds it: the case's two-step bevel and 3px edge-k drop, four slotted
+ * screws at odd angles, the model plate, the vent slots and the lens in its ring, the bezel round the glass (inset
+ * 2px of the desk's black), and the recessed panel with its two knobs and the keys.
+ */
 function machine(lines: string) {
-  const screw = (x: number, y: number) => `<circle class="scw" cx="${x}" cy="${y}" r="2.5"/><path class="grl" d="M${x - 1.6} ${y}H${x + 1.6}"/>`;
-  const grille = Array.from({ length: 18 }, (_, i) => `<path class="grl" d="M${128 + i * 4.2} 10V24"/>`).join("");
-  return `<rect class="cs" x=".5" y=".5" width="249" height="199"/><path class="chi" d="M1.5 198.5V1.5H248.5"/><path class="clo" d="M248.5 1.5V198.5H1.5"/>`
-    + screw(7, 7) + screw(243, 7) + screw(7, 193) + screw(243, 193)
-    + `<rect class="pl" x="13" y="9" width="108" height="15"/><text class="plt" x="19" y="19.5">MACHINE <tspan class="b">MONITOR</tspan></text>`
-    + grille
-    + `<circle cx="215" cy="17" r="6.5" fill="#05070c" stroke="${GLASS.edge}"/><circle cx="215" cy="17" r="3" fill="#2d4a9a"/><circle cx="213.6" cy="15.6" r="1" fill="#9db8ff"/>`
-    + `<rect x="227" y="13" width="7" height="7" fill="none" stroke="#8b8b88"/>`
-    + `<rect class="bz" x="10" y="30" width="230" height="136"/>`
+  const screw = (x: number, y: number, deg: number) => `<circle class="scw" cx="${x}" cy="${y}" r="3"/><path class="grl" d="M${x - 2} ${y}H${x + 2}" transform="rotate(${deg} ${x} ${y})"/>`;
+  const slots = Array.from({ length: 12 }, (_, i) => `<path class="grl" d="M${128.5 + i * 6} 11V23"/><path class="grh" d="M${129.5 + i * 6} 11V23"/>`).join("");
+  const knob = (x: number, deg: number) => `<circle class="knb" cx="${x}" cy="183" r="8"/><path class="ndl" d="M${x} 177.5V180.5" transform="rotate(${deg} ${x} 183)"/>`;
+  const key = (x: number, w: number, label: string) => `<rect class="key" x="${x + 0.5}" y="177.5" width="${w - 1}" height="11"/><path class="chi" d="M${x + 1.5} 187.5V178.5H${x + w - 1.5}"/>`
+    + `<text class="kl" x="${x + w / 2}" y="185" text-anchor="middle">${label}</text>`;
+  return `<rect class="drop" x="3" y="3" width="250" height="200"/>`
+    + `<rect class="cs" x=".5" y=".5" width="249" height="199"/>`
+    + `<path class="chi" d="M1.5 198.5V1.5H248.5"/><path class="chi2" d="M3 197V3H247"/><path class="clo" d="M248.5 1.5V198.5H1.5"/><path class="clo2" d="M247 3V197H3"/>`
+    + screw(8, 8, 30) + screw(242, 8, -50) + screw(8, 192, 80) + screw(242, 192, 10)
+    + `<rect class="pl" x="16" y="10" width="96" height="14"/><path class="ple" d="M16.5 24V10.5H112"/><path class="grh" d="M16 24.5H112"/>`
+    + `<text class="plt" x="21" y="20">MACHINE MONITOR</text>`
+    + `<g opacity=".55">${slots}</g>`
+    + `<circle cx="222" cy="17" r="9.5" fill="none" class="grl"/><circle cx="222" cy="17" r="7.5" fill="none" stroke="#000" stroke-opacity=".15" stroke-width="2"/>`
+    + `<circle class="eye" cx="222" cy="17" r="6.5"/><circle cx="222" cy="17" r="2.6" fill="#2d4a9a"/><circle cx="221.2" cy="16.2" r=".9" fill="#9db8ff"/><ellipse cx="220" cy="14.6" rx="1.8" ry="1.2" fill="#fff" fill-opacity=".3"/>`
+    + `<rect class="bz" x="10" y="30" width="230" height="136"/><path class="clo" d="M9.5 167V29.5H240.5V166.5H9.5"/><path class="ple" d="M10.5 166V30.5H240"/><path class="chi" d="M9 168.5H241"/>`
     + `<clipPath id="g"><rect x="17" y="37" width="216" height="122" rx="14" ry="16"/></clipPath>`
     + `<rect class="gl" x="17" y="37" width="216" height="122" rx="14" ry="16"/>`
-    + `<g clip-path="url(#g)">${lines}<rect x="17" y="37" width="216" height="122" fill="url(#lines)"/><rect class="roll" x="17" y="37" width="216" height="36"/></g>`
-    + `<circle cx="30" cy="182" r="8" class="shd"/><path class="arm" style="stroke-width:1.5" d="M30 182l4-5"/>`
-    + `<circle cx="54" cy="182" r="8" class="shd"/><path class="arm" style="stroke-width:1.5" d="M54 182l-3-6"/>`
-    + Array.from({ length: 10 }, (_, i) => `<path class="grl" d="M${96 + i * 4} 176V188"/>`).join("")
-    + `<rect x="196" y="177" width="36" height="10" fill="none" stroke="#8b8b88"/><rect x="200" y="181" width="10" height="2" fill="${GLASS.text}"/>`;
+    + `<g clip-path="url(#g)"><g class="glow">${lines}</g><rect x="17" y="37" width="216" height="122" fill="url(#lines)"/><rect class="roll" x="17" y="37" width="216" height="36"/></g>`
+    + `<rect class="glk" x="18" y="38" width="214" height="120" rx="13" ry="15"/>`
+    + `<rect class="pnl" x="16" y="173" width="218" height="20"/><path class="clo" d="M16 173.5H234"/><path class="chi" d="M16 172.5H234M233.5 174V193"/>`
+    + knob(32, -40) + knob(54, 35)
+    + `<g opacity=".55">${Array.from({ length: 6 }, (_, i) => `<path class="grl" d="M${82.5 + i * 5} 178V188"/><path class="grh" d="M${83.5 + i * 5} 178V188"/>`).join("")}</g>`
+    + key(138, 18, "1") + key(155, 18, "2") + key(172, 18, "3") + key(198, 30, "PWR") + `<rect x="203" y="181" width="3" height="3" fill="${GLASS.text}"/>`;
 }
 
 /** One line of phosphor on the glass: `k` is a dim label column, the rest the reading. */
@@ -108,7 +139,7 @@ const weekday = (date: string) => WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCD
  */
 function screen(week: WeekDay[] | null, liked: Song | null) {
   const cursor = (x: number, y: number) => `<rect class="cur" x="${x}" y="${y - 7}" width="5" height="8" fill="${SEL}"/>`;
-  let song = `<text class="ph" x="28" y="139"><tspan class="y">&gt;#</tspan></text>` + cursor(Math.round(28 + width(">#", PH.size, PH.spacing) + 3), 139);
+  let song = T("ph", 28, 139, ">#") + cursor(Math.round(28 + width(">#", PH.size, PH.spacing) + 3), 139);
   if (liked) {
     const artist = fitPh(liked.artist.toUpperCase());
     song = T("phs", 28, 115, "LAST LIKED") + T("ph", 28, 127, fitPh(liked.title))
@@ -121,9 +152,10 @@ function screen(week: WeekDay[] | null, liked: Song | null) {
   const bars = week.map((d, i) => {
     const x = 30 + i * 27;
     const h = d.tokens ? Math.max(2, Math.round((d.tokens / max) * 28)) : 1;
-    return `<rect class="${d.tokens ? "bar" : "bar0"}" x="${x}" y="${90 - h}" width="19" height="${h}"/>` + T("phs", x + 9.5, 100, weekday(d.date), 'text-anchor="middle"');
+    return `<rect class="${d.tokens ? "bar" : "bar0"}" x="${x}" y="${89 - h}" width="19" height="${h}"/>` + T("phs", x + 9.5, 100, weekday(d.date), 'text-anchor="middle"');
   }).join("");
-  return ph(54, "7 DAYS", `${floored(total)} TOKENS`) + T("phs", 222, 54, `BEST ${day(top.date)}`, 'text-anchor="end"') + bars + song;
+  return ph(54, "7 DAYS", `${floored(total)} TOKENS`) + T("phs", 222, 54, `BEST ${day(top.date)}`, 'text-anchor="end"') + bars
+    + `<path class="base" d="M28 90.5H222"/>` + song;
 }
 
 /** The mini, 92 by 24: one light per day of the past week with any tokens. */
@@ -133,22 +165,27 @@ function mini(week: WeekDay[] | null) {
 }
 
 /**
- * The printer, 112 by 58, and its slip: the Daily's newest posts, each a date and kind over up to two lines of the
- * post, torn off above the last one that fits. No slip when the Daily could not be read.
+ * The printer, 112 by 58, as ReceiptPrinter.vue builds it (the case's plastic in a 2px bevel; PSEUDOYU DAILY and its
+ * lamp, lit while the Daily reads; INTERCEPTS beside FEED and TEAR; the dark slot), and its slip coming up out of the
+ * slot: the roll's paper between edge-k sides, @PSEUDOYULIFE over a dashed rule, then the Daily's newest posts, each a
+ * date and kind over up to two lines of the post, torn off above. No slip when the Daily could not be read.
  */
 function printer(entries: DailyEntry[]) {
-  const lines = entries.flatMap(e => [{ cls: "sli m", text: `${e.date.slice(5).replace("-", ".")} ${e.kind}` }, ...slipLines(e.text, 2).map(text => ({ cls: "sli", text })), { cls: "", text: "" }]).slice(0, -1);
-  const h = 30 + lines.length * 10;
+  const lines = entries.flatMap(e => [{ cls: "sli m", text: `${e.date.slice(5)} · ${e.kind}` }, ...slipLines(e.text, 2).map(text => ({ cls: "sli", text })), { cls: "", text: "" }]).slice(0, -1);
+  const top = 8 - (34 + lines.length * 10);
+  const teeth = Array.from({ length: 16 }, (_, i) => `L${11 + i * 6} ${top}L${14 + i * 6} ${top + 3}`).join("");
+  const button = (x: number, label: string) => `<rect class="key" x="${x + 0.5}" y="36.5" width="19" height="10"/><path class="chi" d="M${x + 1.5} 45.5V37.5H${x + 18.5}"/><text class="kl" x="${x + 10}" y="43.5" text-anchor="middle">${label}</text>`;
   const slip = entries.length
-    ? `<rect class="slp" x="8.5" y="${8.5 - h}" width="96" height="${h}"/><path class="tear" d="M8.5 ${8.5 - h}H104.5"/>`
-      + T("sli h", 14, 22 - h, "@PSEUDOYULIFE")
-      + lines.map((l, i) => (l.text ? T(l.cls, 14, 36 - h + i * 10, l.text) : "")).join("")
+    ? `<path class="ppr" d="M8 8V${top + 3}L8 ${top + 3}${teeth}L104 ${top + 3}V8Z"/><path class="ppt" d="M8 ${top + 3}${teeth}L104 ${top + 3}"/>`
+      + `<path class="pps" d="M8.5 8V${top + 3}M103.5 8V${top + 3}"/>`
+      + T("sli h", 56, top + 17, "@PSEUDOYULIFE", 'text-anchor="middle"') + `<path class="ppd" d="M14 ${top + 22.5}H98"/>`
+      + lines.map((l, i) => (l.text ? T(l.cls, 14, top + 33 + i * 10, l.text) : "")).join("")
     : "";
   return slip
-    + `<rect class="cs" x=".5" y=".5" width="111" height="57" rx="4"/><path class="chi" d="M2 55V4H110"/>`
-    + `<rect x="10" y="6" width="92" height="5" fill="#0e0e0d"/>`
-    + `<text class="plt" x="10" y="36" style="fill:#3f3a31;font-size:7px">PSEUDOYU</text><text class="plt" x="10" y="46" style="fill:#5a5447;font-size:6px">DAILY · INTERCEPTS</text>`
-    + `<circle cx="100" cy="44" r="1.6" fill="${GLASS.text}"/>`;
+    + `<rect class="cs" x=".5" y=".5" width="111" height="57"/><path class="chi" d="M2 56V2H110" stroke-width="2"/><path class="clo" d="M110 2V56H2" stroke-width="2"/>`
+    + `<rect class="slot" x="6" y="6" width="100" height="6"/><path class="clo" d="M6.5 12V6.5H106"/><path class="chi" d="M6 12.5H106.5V6"/>`
+    + `<text class="pn" x="10" y="27">PSEUDOYU <tspan class="w4">DAILY</tspan></text><rect class="pled${entries.length ? " on" : ""}" x="96.5" y="21.5" width="6" height="6"/>`
+    + `<text class="pnt" x="10" y="44">INTERCEPTS</text>` + button(62, "FEED") + button(83, "TEAR");
 }
 const SLIP = 84;
 /** Up to `lines` lines of a post at the slip's 8px, broken between words (any wide glyph is a word), the last cut with an ellipsis. */
@@ -233,37 +270,53 @@ function deskAlt(d: DeskData) {
     + ` ${COPY.rows.map(([label, text]) => `${label[0]}${label.slice(1).toLowerCase()}: ${text}`).join(" ")}`;
 }
 
+/**
+ * The sentence, as the site's hero sets it (MachineHome.vue): Plex Sans 600 set .01em tight, the place under a 2px
+ * edge-lo line .14em below the baseline, and the word it takes back in the secondary ink with a line through it at
+ * 54% of its box, .08em thick.
+ */
+function sentence(x: number, y: number, size: number, lead: number) {
+  const ls = -size * 0.01;
+  const at = (s: string) => Math.round((x + width(s, size, ls, "sans")) * 10) / 10;
+  const span = (before: string, word: string) => [at(before), Math.round(width(word, size, ls, "sans") * 10) / 10];
+  const [tx, tw] = span("pseudoyu, in ", "Tokyo");
+  const [bx, bw] = span("shipping ", "boring");
+  const y2 = y + lead;
+  const strike = Math.round((y2 - size * 0.323 - size * 0.04) * 10) / 10;
+  return `<text class="h1" x="${x}" y="${y}" style="font-size:${size}px">pseudoyu, in Tokyo, is</text>`
+    + `<rect class="ul" x="${tx}" y="${Math.round(y + size * 0.14)}" width="${tw}" height="2"/>`
+    + `<text class="h1" x="${x}" y="${y2}" style="font-size:${size}px">shipping <tspan class="x">boring</tspan> projects.</text>`
+    + `<rect class="st" x="${Math.round((bx - size * 0.04) * 10) / 10}" y="${strike}" width="${Math.round((bw + size * 0.08) * 10) / 10}" height="${Math.round(size * 0.08 * 10) / 10}"/>`;
+}
+
 export function desk(theme: Theme, size: Size, d: DeskData) {
   const dark = theme === "dark";
   const right = `UPDATED ${day(d.asOf)}`;
-  const struck = `<tspan class="x" text-decoration="line-through">boring</tspan>`;
-  const o = { theme, alt: deskAlt(d), sans: true, css: css(theme), lost: !d.week };
+  const o = { theme, alt: deskAlt(d), meta: "PSEUDOYU", css: css(theme), lost: !d.week };
   if (size === "narrow") {
     const rows = notes(true, 512);
-    return frame(400, rows.bottom + 16, "ADMIN FILE · PSEUDOYU", right, defs(theme)
+    return frame(400, rows.bottom + 16, "Admin file", right, defs(theme)
       + T("l", 16, 58, COPY.label)
-      + `<text class="h1" x="16" y="90" style="font-size:22px">pseudoyu, in Tokyo, is</text>`
-      + `<text class="h1" x="16" y="118" style="font-size:22px">shipping ${struck} projects.</text>`
-      + T("id", 16, 152, COPY.who[0]) + T("id", 16, 170, COPY.who[1])
-      + groove(16, 384, 186)
-      + T("id", 16, 210, COPY.now[0]) + T("id", 16, 228, COPY.now[1])
+      + sentence(16, 92, 26, 30)
+      + T("id", 16, 156, COPY.who[0]) + T("id", 16, 174, COPY.who[1])
+      + groove(16, 384, 190)
+      + T("id", 16, 214, COPY.now[0]) + T("id", 16, 232, COPY.now[1])
       + slab(2, 398, 450, 26, 22)
-      + `<g transform="translate(0 356) scale(.8)">${lamp(dark)}</g>`
-      + `<g transform="translate(52 254) scale(.96)">${machine(screen(d.week, d.liked))}</g>`
-      + `<g transform="translate(296 408) scale(.9)">${printer(d.daily)}</g>`
-      + `<g transform="translate(144 450) scale(.9)">${mini(d.week)}</g>`
+      + `<g transform="translate(2 356) scale(.8)">${lamp(dark)}</g>`
+      + `<g transform="translate(48 254) scale(.96)">${machine(screen(d.week, d.liked))}</g>`
+      + `<g transform="translate(292 408) scale(.9)">${printer(d.daily)}</g>`
+      + `<g transform="translate(138 450) scale(.9)">${mini(d.week)}</g>`
       + rows.svg,
-      { ...o, narrow: true });
+      o);
   }
   const rows = notes(false, 332);
-  return frame(846, rows.bottom + 16, "ADMIN FILE · PSEUDOYU", right, defs(theme)
+  return frame(846, rows.bottom + 16, "Admin file", right, defs(theme)
     + slab(2, 844, 266, 28, 22)
-    + T("l", 28, 62, COPY.label)
-    + `<text class="h1" x="28" y="98" style="font-size:24px">pseudoyu, in Tokyo, is</text>`
-    + `<text class="h1" x="28" y="128" style="font-size:24px">shipping ${struck} projects.</text>`
-    + T("id", 28, 166, COPY.who[0]) + T("id", 28, 184, COPY.who[1])
-    + groove(28, 340, 202)
-    + T("id", 28, 228, COPY.now[0]) + T("id", 28, 246, COPY.now[1])
+    + T("l", 28, 60, COPY.label)
+    + sentence(28, 96, 28, 32)
+    + T("id", 28, 164, COPY.who[0]) + T("id", 28, 182, COPY.who[1])
+    + groove(28, 340, 198)
+    + T("id", 28, 222, COPY.now[0]) + T("id", 28, 240, COPY.now[1])
     + `<g transform="translate(372 160)">${lamp(dark)}</g>`
     + `<g transform="translate(450 72)">${machine(screen(d.week, d.liked))}</g>`
     + `<g transform="translate(716 214)">${printer(d.daily)}</g>`
