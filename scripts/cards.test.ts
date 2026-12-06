@@ -225,6 +225,9 @@ test("the README keeps one line of links under the cards and no lists", () => {
   const links = md.split("\n").filter(l => /\]\(https?:|\]\(mailto:/.test(l) && !l.startsWith("<a "));
   assert.equal(links.length, 1);
   assert.match(md, /cards\/index-light\.svg/);
+  const pictures = md.split("\n").filter(l => l.includes("<picture>"));
+  assert.equal(pictures.length, 5);
+  for (const l of pictures) assert.ok(l.startsWith("<a><picture>") && l.endsWith("</picture></a>"), "a card sits in an <a> with no href, so GitHub adds no link to the raw image");
 });
 
 test("fit cuts text to a width, counting CJK glyphs as wide", () => {
