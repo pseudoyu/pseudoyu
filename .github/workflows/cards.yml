@@ -21,7 +21,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      # The branch's tip when this run starts, not the commit that queued it: a run waiting behind another would
+      # otherwise draw on the old commit and have its push rejected.
       - uses: actions/checkout@v7
+        with:
+          ref: master
       - uses: actions/setup-node@v7
         with:
           node-version: 24
