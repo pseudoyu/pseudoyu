@@ -225,9 +225,17 @@ test("the README keeps one line of links under the cards and no lists", () => {
   const links = md.split("\n").filter(l => /\]\(https?:|\]\(mailto:/.test(l) && !l.startsWith("<a "));
   assert.equal(links.length, 1);
   assert.match(md, /cards\/index-light\.svg/);
-  const pictures = md.split("\n").filter(l => l.includes("<picture>"));
-  assert.equal(pictures.length, 5);
-  for (const l of pictures) assert.ok(l.startsWith("<a><picture>") && l.endsWith("</picture></a>"), "a card sits in an <a> with no href, so GitHub adds no link to the raw image");
+  const cards = md.split("\n").filter(l => l.includes("<picture>"));
+  assert.equal(cards.length, 5);
+  // GitHub hides a link whose href ends in #gh-light-mode-only or #gh-dark-mode-only, in its manual modes and in auto.
+  // A colour query in a source would hand the picture to themed-picture, which in a manual mode drops the width from it.
+  // The href is a fragment on this page, so a click opens nothing, not the raw image.
+  const half = (theme: string) => `<a href="#gh-${theme}-mode-only"><picture><source media="\\(max-width: 600px\\)" srcset="[^"]+/cards/(\\w+)-${theme}-narrow\\.svg"><img alt="[^"]+" src="[^"]+/cards/\\1-${theme}\\.svg"></picture></a>`;
+  for (const l of cards) {
+    const m = l.match(new RegExp(`^${half("light")}${half("dark").replace("\\1", "\\2")}$`));
+    assert.ok(m && m[1] === m[2], l.slice(0, 120));
+  }
+  assert.doesNotMatch(md, /prefers-color-scheme/);
 });
 
 test("fit cuts text to a width, counting CJK glyphs as wide", () => {
