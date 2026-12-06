@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { COPY, desk, rowLines, slipLines, type DeskData } from "./desk.ts";
-import { fit, floored, lastDays, likedSong, width } from "./draw.ts";
-import { dailyEntry, feedItems, linkText, listed, quartiles, renderList, replaceBlock, tokenFigures, yearFigures, type TokensProfile } from "./figures.ts";
+import { esc, fit, floored, lastDays, likedSong, width } from "./draw.ts";
+import { dailyEntry, feedItems, listed, quartiles, tokenFigures, yearFigures, type TokensProfile } from "./figures.ts";
+import { DIRECTORY, index, postKind, type IndexData } from "./directory.ts";
 import { ai, files, year, type FilesCard, type YearCard } from "./panels.ts";
 
 /** The word this profile must never show, built so the repo never holds it (see `listed`). */
@@ -54,6 +55,16 @@ const filesCard: FilesCard = {
   latest: { title: "29 岁的自白：不必「三十而立」", date: "2026-06-06" },
 };
 
+const indexData: IndexData = {
+  asOf: "2026-12-06",
+  posts: [
+    { title: "29 岁的自白：不必「三十而立」", link: "https://www.pseudoyu.com/posts/yearly_review_29", date: "2026-06-06" },
+    { title: "周报 #109 - Be a whole person", link: "https://www.pseudoyu.com/posts/weekly_review_109", date: "2026-05-18" },
+    { title: "A post whose title runs on far longer than any well on this card could ever hold in one line", link: "https://www.pseudoyu.com/posts/x", date: "2026-05-04" },
+  ],
+  daily,
+};
+
 const every = () =>
   (["dark", "light"] as const).flatMap(theme =>
     (["wide", "narrow"] as const).flatMap(size => [
@@ -62,6 +73,7 @@ const every = () =>
       year(theme, size, yearCard),
       ai(theme, size, tokens),
       files(theme, size, filesCard),
+      index(theme, size, indexData),
     ]),
   );
 
@@ -187,13 +199,32 @@ test("posts that name or link the resume site are left off the lists", () => {
   assert.equal(listed({ title: "29 岁的自白", link: "https://www.pseudoyu.com/posts/yearly_review_29" }), true);
 });
 
-test("the README's lists are rewritten between their markers and nowhere else", () => {
-  const md = "a\n<!-- daily:start -->\nold\n<!-- daily:end -->\nb";
-  const out = replaceBlock(md, "daily", renderList([{ title: "[x] 1", link: "https://www.pseudoyu.com/daily/1", date: "2026-12-05" }]));
-  assert.equal(out, "a\n<!-- daily:start -->\n- [\\[x\\] 1](https://www.pseudoyu.com/daily/1) · 2026-12-05\n<!-- daily:end -->\nb");
-  assert.equal(replaceBlock(out, "daily", "- y"), "a\n<!-- daily:start -->\n- y\n<!-- daily:end -->\nb");
-  assert.throws(() => replaceBlock("no markers", "daily", "x"));
-  assert.equal(linkText("a".repeat(70), 64).length, 64);
+test("a post's kind comes from its address", () => {
+  assert.deepEqual(indexData.posts.map(p => postKind(p.link)), ["YEARLY", "WEEKLY", "POST"]);
+});
+
+test("the index lists the posts, the Daily and every entry of the directory, each line inside its well", () => {
+  for (const [size, dirRoom] of [["wide", 274 - 24], ["narrow", 368 - 24]] as const) {
+    const svg = index("dark", size, indexData);
+    assert.match(svg, /周报 #109 - Be a whole person</);
+    assert.match(svg, /…<\/text>/, "the long title is cut");
+    for (const e of daily) assert.ok(svg.includes(`>${e.date.slice(5)}<`) && svg.includes(esc(e.text.slice(0, 6))), e.text);
+    const lines = [...svg.matchAll(/<text class="d" x="(\d+(?:\.\d+)?)"[^>]*>([^<]*)<\/text>/g)].map(m => m[2]);
+    for (const [, items] of DIRECTORY) {
+      for (const it of items) assert.ok(lines.some(l => l.split(" · ").includes(it)), it);
+    }
+    for (const l of lines.filter(l => DIRECTORY.some(([, items]) => l.split(" · ").every(x => items.includes(x))))) {
+      assert.ok(width(l, 13, 0.26) <= dirRoom, l);
+    }
+  }
+});
+
+test("the README keeps one line of links under the cards and no lists", () => {
+  const md = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  assert.doesNotMatch(md, /<!-- \w+:start -->|^#### /m);
+  const links = md.split("\n").filter(l => /\]\(https?:|\]\(mailto:/.test(l) && !l.startsWith("<a "));
+  assert.equal(links.length, 1);
+  assert.match(md, /cards\/index-light\.svg/);
 });
 
 test("fit cuts text to a width, counting CJK glyphs as wide", () => {

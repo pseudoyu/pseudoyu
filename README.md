@@ -6,28 +6,6 @@
 
 <a href="https://www.pseudoyu.com"><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="cards/files-dark-narrow.svg"><source media="(max-width: 600px)" srcset="cards/files-light-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="cards/files-dark.svg"><img alt="Open source projects I maintain or contribute to, and my writing." src="cards/files-light.svg"></picture></a>
 
-#### Writing
+<a href="https://www.pseudoyu.com"><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="cards/index-dark-narrow.svg"><source media="(max-width: 600px)" srcset="cards/index-light-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="cards/index-dark.svg"><img alt="Index: the newest posts and Daily posts, and where else to find me: what to read on the site, its feeds, where I post and how to support me. The links are under this picture." src="cards/index-light.svg"></picture></a>
 
-<!-- writing:start -->
-- [29 岁的自白：不必「三十而立」](https://www.pseudoyu.com/posts/yearly_review_29) · 2026-06-06
-- [周报 #109 - Be a whole person](https://www.pseudoyu.com/posts/weekly_review_109) · 2026-05-18
-- [周报 #108 - AI 与创作的困境](https://www.pseudoyu.com/posts/weekly_review_108) · 2026-05-04
-<!-- writing:end -->
-
-#### Daily
-
-<!-- daily:start -->
-- [新时代许愿式编程 🙈 感觉不限制的话俩 Agent 能聊一晚上](https://www.pseudoyu.com/daily/4691) · 2026-12-06
-- [🐦 被 Claude 带飞乱杀的 2026 🤡](https://www.pseudoyu.com/daily/4690) · 2026-12-03
-- [🎵 You Belong To The City by Glenn Frey](https://www.pseudoyu.com/daily/4689) · 2026-12-02
-- [▶️ GTA6真人版！欢迎来到真正的罪恶都市-迈阿密！！](https://www.pseudoyu.com/daily/4688) · 2026-12-02
-- [虽然在现今 Agent Coding 时代，做开源已经没有过去那么强烈的等待 PR 被合并的期待与成就感，但贡献被认可的…](https://www.pseudoyu.com/daily/4687) · 2026-11-29
-<!-- daily:end -->
-
-`READ` [Blog](https://www.pseudoyu.com/posts) · [Daily](https://www.pseudoyu.com/daily) · [Podcasts](https://www.pseudoyu.com/podcasts) · [Talks](https://www.pseudoyu.com/talks) · [Projects](https://www.pseudoyu.com/projects) · [Media](https://www.pseudoyu.com/media) · [Photos](https://www.pseudoyu.com/photos)
-
-`RSS` [Blog](https://www.pseudoyu.com/feed.xml) · [Daily](https://www.pseudoyu.com/daily/feed.xml)
-
-`FOLLOW` [Telegram](https://t.me/pseudoyulife) · [X](https://x.com/pseudo_yu) · [Bluesky](https://bsky.app/profile/pseudoyu.bsky.social) · [Mastodon](https://mas.to/@pseudoyu) · [Threads](https://www.threads.net/@pseudo.yu) · [Instagram](https://www.instagram.com/pseudo.yu) · [YouTube](https://www.youtube.com/@pseudoyulife) · [Bilibili](https://space.bilibili.com/5374948)
-
-`SUPPORT` [GitHub Sponsors](https://github.com/sponsors/pseudoyu) · [爱发电](https://afdian.com/a/pseudoyu) · [Email](mailto:pseudoyu@connect.hku.hk)
+[`pseudoyu.com`](https://www.pseudoyu.com) [Blog](https://www.pseudoyu.com/posts) · [Daily](https://www.pseudoyu.com/daily) · [RSS](https://www.pseudoyu.com/feed.xml) · [Telegram](https://t.me/pseudoyulife) · [X](https://x.com/pseudo_yu) · [YouTube](https://www.youtube.com/@pseudoyulife) · [Sponsor](https://github.com/sponsors/pseudoyu) · [Email](mailto:pseudoyu@connect.hku.hk)

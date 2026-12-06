@@ -138,26 +138,8 @@ export function dailyEntry(item: FeedItem): DailyEntry {
   };
 }
 
-/** Markdown link text: square brackets escaped, cut to `max` characters. */
-export function linkText(s: string, max = 64) {
-  const chars = [...s];
-  const cut = chars.length > max ? `${chars.slice(0, max - 1).join("").trimEnd()}…` : s;
-  return cut.replace(/([[\]\\])/g, "\\$1");
-}
-
 /**
  * Whether a post may be shown: nothing on this profile names or links Yu's resume site (Yu, 2026-12-06). The pattern
  * is spelled with a character class so this repo's own history never holds the word (`git log -S` on it stays empty).
  */
 export const listed = (item: { title: string; link: string }) => !/p[o]rtfolio/i.test(`${item.title} ${item.link}`);
-
-/** A Markdown list of posts: linked title, then the date. */
-export const renderList = (items: { title: string; link: string; date: string }[]) =>
-  items.map(i => `- [${linkText(i.title)}](${i.link}) · ${i.date}`).join("\n");
-
-/** `md` with the lines between `<!-- name:start -->` and `<!-- name:end -->` replaced by `body`. */
-export function replaceBlock(md: string, name: string, body: string) {
-  const re = new RegExp(`(<!-- ${name}:start -->\\n)[\\s\\S]*?(\\n?<!-- ${name}:end -->)`);
-  if (!re.test(md)) throw new Error(`README has no ${name} block`);
-  return md.replace(re, (_, a: string, b: string) => `${a}${body}\n${b.replace(/^\n/, "")}`);
-}
