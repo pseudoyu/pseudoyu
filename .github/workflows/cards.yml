@@ -1,0 +1,37 @@
+name: cards
+
+# Draws the README's cards (cards/*.svg) and its two lists from live sources every hour, and commits what changed.
+# scripts/build.ts says what each card reads and what happens when a source fails.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths: ["scripts/**", ".github/workflows/cards.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cards
+
+jobs:
+  cards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node --test scripts/cards.test.ts
+      - run: node scripts/build.ts
+        env:
+          CARDS_GITHUB_TOKEN: ${{ secrets.CARDS_GITHUB_TOKEN }}
+      - name: Commit what changed
+        run: |
+          git add cards README.md
+          git diff --cached --quiet && exit 0
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "chore: refresh cards"
+          git push

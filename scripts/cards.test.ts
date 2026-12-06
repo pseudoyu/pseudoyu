@@ -1,0 +1,193 @@
+// Run: node --test scripts/cards.test.ts
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { desk, slipLines } from "./desk.ts";
+import { fit, floored, nowFromSources, tokensLastDays, width, type NowData } from "./draw.ts";
+import { dailyEntry, feedItems, linkText, listed, quartiles, renderList, replaceBlock, tokenFigures, yearFigures, type TokensProfile } from "./figures.ts";
+import { ai, files, year, type FilesCard, type YearCard } from "./panels.ts";
+
+/** The word this profile must never show, built so the repo never holds it (see `listed`). */
+const WORD = ["port", "folio"].join("");
+const AT = Date.parse("2026-12-06T10:30:00Z") / 1000; // 19:30 in Tokyo
+
+const home = {
+  v: 1,
+  at: AT,
+  mini: { live: true, display: "on", agents: 29, song: "You Belong To The City · Glenn Frey", kinds: { claude: 28, codex: 1, gemini: 0, alma: 0 }, project: "acme-client" },
+  peers: { arch: "on", mbp: "off" },
+  hosts: { mini: { load: "busy" }, arch: { load: "idle" }, mbp: { load: "busy" } },
+  weather: { temp: 13.2 },
+  location: { area: "Asakusa" },
+};
+const records = { likes: { tracks: [{ title: "Show Me the Way to Somewhere", artist: "Malena Stark, Eli V" }] } };
+const live: NowData = nowFromSources(home, records, 29_700_000_000);
+const down: NowData = nowFromSources(null, null, null, AT);
+
+const item = (title: string, n: number, at = "Fri, 05 Dec 2026 12:00:00 GMT") => `<item><title><![CDATA[${title}]]></title><link>https://www.pseudoyu.com/daily/${n}</link><pubDate>${at}</pubDate></item>`;
+const dailyXml = `<rss><channel>${item("新时代许愿式编程 🙈 感觉不限制的话俩 Agent 能聊一晚上", 4691)}${item("🎵 You Belong To The City by Glenn Frey", 4689)}${item("📖 读过《落在我身上的雨》", 4685)}${item("▶️ Why I&#39;m moving to Linux (for real)", 4683)}</channel></rss>`;
+const daily = feedItems(dailyXml, 5).map(dailyEntry);
+
+const calendar = Array.from({ length: 365 }, (_, i) => {
+  const date = new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10);
+  return { date, count: date > "2026-12-06" ? 0 : i % 9 === 0 ? 0 : (i % 7) * 10 };
+});
+const yearCard: YearCard = {
+  ...yearFigures(2026, "2026-12-06", calendar, [{ commits: 70, language: "TypeScript" }, { commits: 30, language: "Go" }, { commits: 5, language: null }]),
+  mergedPrs: 771, prRepos: 48, ownStars: 2002, sourceRepos: 44,
+};
+const profile: TokensProfile = {
+  stats: { totalTokens: 29_712_000_000, cacheReadTokens: 27_000_000_000, sessionCount: 4321, activeDays: 301 },
+  dateRange: { start: "2025-03-14" },
+  chartRange: { start: "2025-12-06", end: "2026-12-06" },
+  updatedAt: "2026-12-06T09:00:00Z",
+  contributions: [
+    { date: "2026-11-29", intensity: 4, totals: { tokens: 1000 }, clients: [{ client: "claude", models: { a: { tokens: 900 } } }, { client: "codex", models: { b: { tokens: 100 } } }] },
+    { date: "2026-12-06", intensity: 2, totals: { tokens: 100 }, clients: [{ client: "gemini", models: { c: { tokens: 60 } } }, { client: "amp", models: { d: { tokens: 20 } } }, { client: "kimi", models: { e: { tokens: 20 } } }] },
+  ],
+};
+const tokens = tokenFigures(profile);
+const filesCard: FilesCard = {
+  asOf: "2026-12-06",
+  projects: [
+    { name: "RSSHub", role: "Core maintainer", stars: 47_558, mine: 538, unit: "commits" },
+    { name: "Multica", role: "Telegram integration maintainer", stars: 59_312, mine: 93, unit: "PRs" },
+    { name: "MyGo", role: "Contributor", stars: 7_611, mine: 156, unit: "PRs" },
+    { name: "Pinky", role: "Contributor", stars: 3_104, mine: 57, unit: "PRs" },
+    { name: "Bowel", role: "Maintainer", stars: 1_302, mine: 54, unit: "PRs" },
+    { name: "Folo", role: "Contributor", stars: 39_390, mine: 7, unit: "PRs" },
+  ],
+  posts: 185,
+  since: 2020,
+  latest: { title: "29 岁的自白：不必「三十而立」", date: "2026-06-06" },
+};
+
+const every = () =>
+  (["dark", "light"] as const).flatMap(theme =>
+    (["wide", "narrow"] as const).flatMap(size => [
+      desk(theme, size, { now: live, daily: daily.slice(0, 3) }),
+      desk(theme, size, { now: down, daily: [] }),
+      year(theme, size, yearCard),
+      ai(theme, size, tokens),
+      files(theme, size, filesCard),
+    ]),
+  );
+
+test("floored never overstates a figure", () => {
+  assert.equal(floored(29_712_000_000), "29.7B+");
+  assert.equal(floored(999), "999");
+  assert.equal(floored(1_000_000_000), "1B+");
+});
+
+test("the week is the seven days ending on the chart's last day: 11-30 to 12-06", () => {
+  assert.equal(tokensLastDays(profile), 100);
+  assert.equal(tokens.week, 100);
+});
+
+test("now keeps the song, counts and hosts, and nothing else heyanpo says", () => {
+  assert.equal(live.state, "live");
+  if (live.state !== "live") return;
+  assert.deepEqual(live.song, { title: "You Belong To The City", artist: "Glenn Frey" });
+  assert.equal(live.agents, 29);
+  assert.equal(live.at, AT - 300, "heyanpo shows a reading after it has waited five minutes");
+  for (const leak of ["acme", "13.2", "Asakusa"]) assert.equal(JSON.stringify(live).includes(leak), false);
+});
+
+test("the desk's screen reads the machines, or says no signal", () => {
+  const on = desk("dark", "wide", { now: live, daily });
+  assert.match(on, /You Belong To The City/);
+  assert.match(on, /29\.7B\+ IN 7 DAYS/);
+  assert.match(on, /AS OF 19:25 JST/);
+  const off = desk("dark", "wide", { now: down, daily: [] });
+  assert.match(off, /NO SIGNAL/);
+  assert.doesNotMatch(off, /AGENTS/);
+});
+
+test("the Daily's posts are sorted into kinds, and the printer prints the newest", () => {
+  assert.deepEqual(daily.map(e => e.kind), ["NOTE", "SONG", "BOOK", "WATCHED"]);
+  assert.equal(daily[1].text, "You Belong To The City by Glenn Frey");
+  assert.equal(daily[3].text, "Why I'm moving to Linux (for real)");
+  assert.equal(daily[0].date, "2026-12-05");
+  const svg = desk("light", "wide", { now: live, daily: daily.slice(0, 3) });
+  assert.match(svg, /@PSEUDOYULIFE/);
+  assert.match(svg, /12\.05 SONG/);
+  assert.doesNotMatch(svg, /moving to Linux/, "three posts on the slip");
+  assert.doesNotMatch(desk("light", "wide", { now: live, daily: [] }), /@PSEUDOYULIFE/);
+});
+
+test("slip lines break between words and cut the last with an ellipsis", () => {
+  const lines = slipLines("虽然在现今 Agent Coding 时代，做开源已经没有过去那么强烈的等待 PR 被合并的期待与成就感", 2);
+  assert.equal(lines.length, 2);
+  assert.ok(lines[1].endsWith("…"));
+  for (const l of lines) assert.ok(width(l, 8, 0.16) <= 84);
+  assert.deepEqual(slipLines("short", 2), ["short"]);
+});
+
+test("the year counts only days up to today, and shades by quartile", () => {
+  assert.equal(yearCard.daysSoFar, 340);
+  assert.equal(yearCard.levels.length, 340);
+  assert.equal(yearCard.activeDays, calendar.filter(d => d.date <= "2026-12-06" && d.count > 0).length);
+  assert.ok(yearCard.streak.days > 0);
+  assert.equal(yearCard.languages[0].name, "TypeScript");
+  assert.deepEqual(quartiles([0, 1, 2, 3, 4, 100]), [0, 1, 1, 2, 3, 4]);
+  assert.deepEqual(quartiles([0, 0]), [0, 0]);
+});
+
+test("tools are named as tokens.ci names them, the rest grouped once there are more than four", () => {
+  assert.deepEqual(tokens.tools.map(t => t.name), ["Claude Code", "Codex CLI", "Gemini CLI", "2 more"]);
+  assert.equal(Math.round(tokens.tools.reduce((s, t) => s + t.share, 0) * 1000), 1000);
+  assert.equal(tokens.levels.length, 366);
+  assert.match(ai("dark", "wide", tokens), /29\.7B\+/);
+  assert.match(ai("dark", "wide", tokens), /SINCE MAR 2025/);
+});
+
+test("the files card lists every project with what I did there", () => {
+  const svg = files("dark", "wide", filesCard);
+  for (const p of ["RSSHub", "Bowel", "Folo", "538 COMMITS", "47.6K", "185", "SINCE 2020"]) assert.ok(svg.includes(p), p);
+});
+
+test("every card is one sized SVG with escaped text and no holes", () => {
+  for (const svg of every()) {
+    assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="\d+" height="\d+" viewBox="0 0 \d+ \d+"/);
+    assert.doesNotMatch(svg, /undefined|NaN|null|\[object|Infinity/);
+    assert.equal(svg.match(/<svg/g)?.length, 1);
+  }
+  const tricky = desk("dark", "wide", { now: nowFromSources({ ...home, mini: { ...home.mini, song: "<Rock & Roll> · \"AC/DC\"" } }, null, null), daily: [] });
+  assert.match(tricky, /&lt;Rock &amp; Roll&gt;/);
+});
+
+test("the motion stops for readers who ask for less", () => {
+  const svg = desk("dark", "wide", { now: live, daily });
+  assert.match(svg, /@media \(prefers-reduced-motion:reduce\)\{\.cur,\.roll,\.led\{animation:none\}/);
+});
+
+test("nothing names a job, a place closer than Tokyo, a remote-only city or the resume site", () => {
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  for (const text of [...every(), readme]) {
+    const words = text.replace(/data:[^")]+/g, "");
+    assert.doesNotMatch(words, /lyra|\bCTO\b|asakusa|\bSFO\b|\bSIN\b|San Francisco|Singapore/i);
+    assert.equal(words.toLowerCase().includes(WORD), false);
+  }
+  assert.match(desk("dark", "wide", { now: live, daily }), /Founder of Web3Insight/);
+});
+
+test("posts that name or link the resume site are left off the lists", () => {
+  assert.equal(listed({ title: `New ${WORD} is live`, link: "https://www.pseudoyu.com/daily/1" }), false);
+  assert.equal(listed({ title: "hi", link: `https://${WORD}.pseudoyu.com` }), false);
+  assert.equal(listed({ title: "29 岁的自白", link: "https://www.pseudoyu.com/posts/yearly_review_29" }), true);
+});
+
+test("the README's lists are rewritten between their markers and nowhere else", () => {
+  const md = "a\n<!-- daily:start -->\nold\n<!-- daily:end -->\nb";
+  const out = replaceBlock(md, "daily", renderList([{ title: "[x] 1", link: "https://www.pseudoyu.com/daily/1", date: "2026-12-05" }]));
+  assert.equal(out, "a\n<!-- daily:start -->\n- [\\[x\\] 1](https://www.pseudoyu.com/daily/1) · 2026-12-05\n<!-- daily:end -->\nb");
+  assert.equal(replaceBlock(out, "daily", "- y"), "a\n<!-- daily:start -->\n- y\n<!-- daily:end -->\nb");
+  assert.throws(() => replaceBlock("no markers", "daily", "x"));
+  assert.equal(linkText("a".repeat(70), 64).length, 64);
+});
+
+test("fit cuts text to a width, counting CJK glyphs as wide", () => {
+  const cut = fit("A very long song title that goes on", 120, 10);
+  assert.ok(cut.endsWith("…") && width(cut, 10) <= 120);
+  assert.ok(width("三十而立", 10) > width("abcd", 10));
+});
